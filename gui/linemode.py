@@ -326,7 +326,7 @@ class LineModeBase(
     def drag_start_cb(self, tdw, event):
         super(LineModeBase, self).drag_start_cb(tdw, event)
         if self._line_possible:
-            self.start_command(self.initial_modifiers, event=event)
+            self.start_command(self.initial_modifiers, event)
 
     def drag_update_cb(self, tdw, event, ev_x, ev_y, dx, dy):
         if self._line_possible:
@@ -368,9 +368,10 @@ class LineModeBase(
 
     ### Draw dynamic Line, Curve, or Ellipse
 
-    def start_command(self, modifier, event=None):
+    def start_command(self, modifier, event):
         # :param modifier: the keyboard modifiers which ere in place
         #                   when the mode was created
+        # :param event: the event that started the drag
 
         active_tdw = self.app.doc.tdw.__class__.get_active_tdw()
         assert active_tdw is not None
@@ -386,11 +387,10 @@ class LineModeBase(
         self.brushwork_begin(self.model, abrupt=False, description=self.get_name())
         layer = self.model.layer_stack.current
 
-        if event is not None:
-            x, y = self.tdw.display_to_model(event.x, event.y)
-            kbmods = event.state
-        else:
-            x, y, kbmods = self.local_mouse_state()
+        # DragMode sets the start position from the event, or from the last
+        # known position if the drag was started with the keyboard (space bar)
+        x, y = self.tdw.display_to_model(self.start_x, self.start_y)
+        kbmods = event.state
         # ignore the modifier used to start this action (don't make it
         # change the action)
         self.invert_kbmods = modifier
